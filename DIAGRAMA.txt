@@ -1,0 +1,289 @@
+# ⭐ DIAGRAMA DE POLIMORFISMO - SISTEMA DE NÓMINA
+
+╔════════════════════════════════════════════════════════════════╗
+║                  CONCEPTO DE POLIMORFISMO                      ║
+╚════════════════════════════════════════════════════════════════╝
+
+    MISMO MÉTODO → DIFERENTES COMPORTAMIENTOS
+
+
+╔════════════════════════════════════════════════════════════════╗
+║              JERARQUÍA DE CLASES (HERENCIA)                    ║
+╚════════════════════════════════════════════════════════════════╝
+
+                    ┌──────────────────────┐
+                    │   <<abstract>>       │
+                    │     Empleado         │
+                    ├──────────────────────┤
+                    │ # nombre: String     │
+                    │ # id: String         │
+                    │ # antiguedad: int    │
+                    ├──────────────────────┤
+                    │ + calcularSalario()  │ ← Método abstracto
+                    │   : double           │
+                    │   <<abstract>>       │
+                    └──────────────────────┘
+                             △
+                             │
+            ┌────────────────┼────────────────┬──────────┬──────────┐
+            │                │                │          │          │
+    ┌───────▽────────┐ ┌────▽────────┐ ┌────▽─────┐ ┌──▽────┐ ┌──▽────────┐
+    │ Empleado       │ │  Empleado   │ │ Empleado │ │Gerente│ │Freelancer │
+    │ Asalariado     │ │  PorHoras   │ │PorComision│ │       │ │          │
+    ├────────────────┤ ├─────────────┤ ├──────────┤ ├───────┤ ├───────────┤
+    │salarioFijo:    │ │tarifa:      │ │salarioBase││bonos  │ │proyectos: │
+    │  double        │ │  double     │ │  double   ││múltiples││  List     │
+    │                │ │horas: int   │ │ventas:    ││       │ │           │
+    │                │ │             │ │  double   ││       │ │           │
+    ├────────────────┤ ├─────────────┤ ├──────────┤ ├───────┤ ├───────────┤
+    │+ calcular      │ │+ calcular   │ │+ calcular│ │+calcular│+calcular  │
+    │  Salario()     │ │  Salario()  │ │  Salario()│ │Salario()│Salario()│
+    └────────────────┘ └─────────────┘ └──────────┘ └───────┘ └───────────┘
+
+
+╔════════════════════════════════════════════════════════════════╗
+║            POLIMORFISMO: MISMO MÉTODO, DIFERENTE CÁLCULO       ║
+╚════════════════════════════════════════════════════════════════╝
+
+    CÓDIGO:
+    ┌────────────────────────────────────────┐
+    │ Empleado emp;                          │
+    │ double salario = emp.calcularSalario();│ ← Una sola línea
+    └────────────────────────────────────────┘
+                    │
+                    │ Pero el resultado depende del TIPO REAL
+                    ▼
+    ┌─────────────────────────────────────────────────────────┐
+    │                                                         │
+    │  Si emp es EmpleadoAsalariado:                         │
+    │    salario = salarioFijo + bonoAntiguedad              │
+    │                                                         │
+    │  Si emp es EmpleadoPorHoras:                           │
+    │    salario = (horas × tarifa) + extras + bonoAntig     │
+    │                                                         │
+    │  Si emp es EmpleadoPorComision:                        │
+    │    salario = base + (ventas × %) + bonoAntiguedad      │
+    │                                                         │
+    │  Si emp es Gerente:                                    │
+    │    salario = base + bonos + equipoBonus + bonoAntig    │
+    │                                                         │
+    │  Si emp es Freelancer:                                 │
+    │    salario = sumaProyectos + bonoAntiguedad            │
+    │                                                         │
+    └─────────────────────────────────────────────────────────┘
+
+
+╔════════════════════════════════════════════════════════════════╗
+║                  EJEMPLO PASO A PASO                           ║
+╚════════════════════════════════════════════════════════════════╝
+
+    PASO 1: Crear empleados de diferentes tipos
+    ════════════════════════════════════════════
+    
+    Empleado emp1 = new EmpleadoAsalariado("Ana", ..., 3000);
+    Empleado emp2 = new EmpleadoPorHoras("Carlos", ..., 25, 180);
+    Empleado emp3 = new EmpleadoPorComision("Juan", ..., 1500, 50000, 0.10);
+                     △
+                     │
+                     └─ POLIMORFISMO: Referencia del padre,
+                        objeto del hijo
+
+
+    PASO 2: Llamar al mismo método para todos
+    ═══════════════════════════════════════════
+    
+    emp1.calcularSalario()  → $3,300.00
+         │                      △
+         │                      │
+         └──────────────────────┘
+              Llama a EmpleadoAsalariado.calcularSalario()
+              Fórmula: 3000 + (3000 × 5 × 0.02)
+    
+    emp2.calcularSalario()  → $4,940.00
+         │                      △
+         │                      │
+         └──────────────────────┘
+              Llama a EmpleadoPorHoras.calcularSalario()
+              Fórmula: (160×25) + (20×25×1.5) + bono
+    
+    emp3.calcularSalario()  → $7,020.00
+         │                      △
+         │                      │
+         └──────────────────────┘
+              Llama a EmpleadoPorComision.calcularSalario()
+              Fórmula: 1500 + (50000×0.10) + bono
+
+
+╔════════════════════════════════════════════════════════════════╗
+║              CÓDIGO SIN vs CON POLIMORFISMO                    ║
+╚════════════════════════════════════════════════════════════════╝
+
+    ❌ SIN POLIMORFISMO (Código complicado):
+    ═════════════════════════════════════════
+    
+    double calcularNomina(List empleados) {
+        double total = 0;
+        for (Object emp : empleados) {
+            if (emp instanceof EmpleadoAsalariado) {
+                EmpleadoAsalariado e = (EmpleadoAsalariado) emp;
+                total += e.getSalarioFijo() + bono...;
+            } else if (emp instanceof EmpleadoPorHoras) {
+                EmpleadoPorHoras e = (EmpleadoPorHoras) emp;
+                total += (e.getHoras() * e.getTarifa()) + ...;
+            } else if (emp instanceof EmpleadoPorComision) {
+                // ... más código
+            } else if (emp instanceof Gerente) {
+                // ... más código
+            } else if (emp instanceof Freelancer) {
+                // ... más código
+            }
+        }
+        return total;
+    }
+    
+    Problemas:
+    • Código largo y complicado
+    • Difícil de mantener
+    • Agregar nuevo tipo = modificar este método
+    • Propenso a errores
+
+
+    ✅ CON POLIMORFISMO (Código simple):
+    ═════════════════════════════════════
+    
+    double calcularNomina(List<Empleado> empleados) {
+        double total = 0;
+        for (Empleado emp : empleados) {
+            total += emp.calcularSalario(); // ⭐ Una sola línea
+        }
+        return total;
+    }
+    
+    Beneficios:
+    • Código corto y claro
+    • Fácil de mantener
+    • Agregar nuevo tipo = NO tocar este método
+    • Menos errores
+
+
+╔════════════════════════════════════════════════════════════════╗
+║                  CÁLCULO DETALLADO POR TIPO                    ║
+╚════════════════════════════════════════════════════════════════╝
+
+    1. EMPLEADO ASALARIADO (Ana)
+    ═══════════════════════════════
+    
+    Datos:
+      • Salario fijo: $3,000
+      • Antigüedad: 5 años
+    
+    Cálculo:
+      Salario base          = $3,000.00
+      Bono antigüedad (10%) = $  300.00  (5 años × 2%)
+                              ──────────
+      TOTAL                 = $3,300.00
+
+
+    2. EMPLEADO POR HORAS (María)
+    ══════════════════════════════
+    
+    Datos:
+      • Tarifa: $25/hora
+      • Horas trabajadas: 180
+      • Antigüedad: 2 años
+    
+    Cálculo:
+      Horas normales (160 × $25)    = $4,000.00
+      Horas extra (20 × $25 × 1.5)  = $  750.00
+      Subtotal                      = $4,750.00
+      Bono antigüedad (4%)          = $  190.00  (2 años × 2%)
+                                      ──────────
+      TOTAL                         = $4,940.00
+
+
+    3. EMPLEADO POR COMISIÓN (Juan)
+    ════════════════════════════════
+    
+    Datos:
+      • Salario base: $1,500
+      • Ventas: $50,000
+      • Comisión: 10%
+      • Antigüedad: 4 años
+    
+    Cálculo:
+      Salario base              = $1,500.00
+      Comisión (10% de $50,000) = $5,000.00
+      Subtotal                  = $6,500.00
+      Bono antigüedad (8%)      = $  520.00  (4 años × 2%)
+                                  ──────────
+      TOTAL                     = $7,020.00
+
+
+    4. GERENTE (Laura)
+    ══════════════════
+    
+    Datos:
+      • Salario base: $5,000
+      • Bono desempeño: $2,000
+      • Empleados a cargo: 15
+      • Antigüedad: 8 años
+    
+    Cálculo:
+      Salario base               = $ 5,000.00
+      Bono desempeño             = $ 2,000.00
+      Bono equipo (15 × $200)    = $ 3,000.00
+      Subtotal                   = $10,000.00
+      Bono antigüedad (16%)      = $ 1,600.00  (8 años × 2%)
+                                   ───────────
+      TOTAL                      = $11,600.00
+
+
+    5. FREELANCER (Pedro)
+    ═════════════════════
+    
+    Datos:
+      • Proyecto 1: $3,500
+      • Proyecto 2: $5,000
+      • Proyecto 3: $4,200
+      • Antigüedad: 1 año
+    
+    Cálculo:
+      Suma de proyectos     = $12,700.00
+      Bono antigüedad (2%)  = $   254.00  (1 año × 2%)
+                              ───────────
+      TOTAL                 = $12,954.00
+
+
+╔════════════════════════════════════════════════════════════════╗
+║                  VENTAJAS DEL POLIMORFISMO                     ║
+╚════════════════════════════════════════════════════════════════╝
+
+    ✅ FLEXIBILIDAD
+       └─► Agregar nuevos tipos sin modificar código existente
+    
+    ✅ MANTENIBILIDAD
+       └─► Cada clase maneja su propia lógica
+    
+    ✅ REUTILIZACIÓN
+       └─► Una función para todos los tipos
+    
+    ✅ EXTENSIBILIDAD
+       └─► Fácil agregar EmpleadoPasante, EmpleadoTemporal, etc.
+    
+    ✅ CÓDIGO LIMPIO
+       └─► Sin largos if-else o switch-case
+
+
+╔════════════════════════════════════════════════════════════════╗
+║                      RESUMEN                                   ║
+╚════════════════════════════════════════════════════════════════╝
+
+    POLIMORFISMO =
+        "Mismo método, diferentes comportamientos"
+    
+    En este proyecto:
+        empleado.calcularSalario()
+              ↓
+        Funciona para TODOS los tipos de empleado
+        pero calcula el salario de forma DIFERENTE
+        según el tipo específico
